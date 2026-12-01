@@ -1,0 +1,8 @@
+# No-GPU override for the llama service. quick-start.sh enables it via COMPOSE_FILE in .env when /dev/dri is missing.
+services:
+  llama:
+    image: ghcr.io/ggml-org/llama.cpp:server@sha256:11db9939fa0e13f9710791550f6f1b9601ebb9a4c70d63b6aae828d69bb82e6f
+    devices: !reset []
+    group_add: !reset []
+    # 4B instead of 14B: 14B on CPU is too slow for interactive use. First start downloads ~2.5 GB.
+    command: -hf Qwen/Qwen3-4B-GGUF:Q4_K_M --alias local-llm --jinja -ngl 0 -c 32768 --host 0.0.0.0 --port 8080

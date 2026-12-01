@@ -1,0 +1,151 @@
+services:
+  # Downloads Land Registry CSVs and the Companies House zip into ./data once; skips files already there.
+  fetch:
+    image: curlimages/curl:8.11.1
+    user: "${UID:-1000}:${GID:-1000}" # write ./data as the host user
+    volumes:
+      - ./data:/data
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        set -e
+        base=http://prod1.publicdata.landregistry.gov.uk.s3-website-eu-west-1.amazonaws.com
+        for f in pp-2025.csv pp-monthly-update-new-version.csv; do
+          [ -s /data/$$f ] || { curl -fL -o /data/$$f.part $$base/$$f && mv /data/$$f.part /data/$$f; }
+        done
+        # Companies House keeps only the current month's file online and its index page is often down,
+        # so build the dated name: this month, else last month.
+        if ! ls /data/BasicCompanyDataAsOneFile-*.zip >/dev/null 2>&1; then
+          y=$$(date +%Y); m=$$(expr $$(date +%m) + 0)
+          if [ $$m -eq 1 ]; then py=$$((y - 1)); pm=12; else py=$$y; pm=$$((m - 1)); fi
+          for d in $$(printf '%04d-%02d-01 %04d-%02d-01' $$y $$m $$py $$pm); do
+            curl -fL -o /data/companies.part https://download.companieshouse.gov.uk/BasicCompanyDataAsOneFile-$$d.zip \
+              && mv /data/companies.part /data/BasicCompanyDataAsOneFile-$$d.zip && break
+          done
+          ls /data/BasicCompanyDataAsOneFile-*.zip >/dev/null
+        fi
+        chmod 644 /data/*.csv /data/*.zip
+
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: ppd
+      POSTGRES_USER: ppd
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+      - ./data:/data:ro
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+      - ./db/sql:/sql:ro
+    depends_on:
+      fetch:
+        condition: service_completed_successfully
+    healthcheck:
+      # TCP check: the init-time server listens on the socket only, so this waits until the load is done.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "ppd", "-d", "ppd"]
+      interval: 5s
+      retries: 120
+
+  # Second source: Companies House, raw (all String). Init loads the zip once into the ch-data volume.
+  clickhouse:
+    image: clickhouse/clickhouse-server:25.8
+    environment:
+      CLICKHOUSE_DB: companies
+      CLICKHOUSE_USER: ch
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 1
+      CLICKHOUSE_DO_NOT_CHOWN: 1 # entrypoint would chown the read-only data mount and fail
+    ports:
+      - "8123:8123"
+    ulimits:
+      nofile: 262144
+    volumes:
+      - ch-data:/var/lib/clickhouse
+      - ./data:/var/lib/clickhouse/user_files:ro # file() reads only here
+      - ./db/clickhouse/init:/docker-entrypoint-initdb.d:ro
+    depends_on:
+      fetch:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "clickhouse-client --user ch --password \"$$CLICKHOUSE_PASSWORD\" -q 'EXISTS companies.loaded' | grep -q 1"]
+      interval: 5s
+      retries: 240
+
+  puppygraph:
+    image: puppygraph/puppygraph:1.20.1
+    environment:
+      PUPPYGRAPH_USERNAME: puppygraph
+      PUPPYGRAPH_PASSWORD: ${PUPPYGRAPH_PASSWORD}
+      STORAGE_PATH_ROOT: /data/puppygraph
+      QUERY_TIMEOUT: 5m
+      # PuppyGraph AI -> local llama.cpp (OpenAI-compatible); llama.cpp accepts any key.
+      AI_API_STRUCTURE: openai_style
+      AI_BASE_URL: http://llama:8080/v1
+      AI_API_KEY: local
+      AI_MODELS: local-llm
+      AI_MAX_TOKENS: 8192
+      CLUSTER_SECURITYKEY: ${PUPPYGRAPH_SECURITY_KEY}
+    ports:
+      - "8081:8081" # web UI + REST
+      - "8182:8182" # Gremlin
+      - "7687:7687" # Bolt / openCypher
+    volumes:
+      - puppy-data:/data/puppygraph
+    depends_on:
+      postgres:
+        condition: service_healthy
+      clickhouse:
+        condition: service_healthy
+      llama: # PuppyGraph AI is useless until the model is loaded
+        condition: service_healthy
+
+  # Local LLM for PuppyGraph AI. Vulkan build runs on AMD/Intel/NVIDIA GPUs via /dev/dri.
+  llama:
+    image: ghcr.io/ggml-org/llama.cpp:server-vulkan@sha256:7c03885f657cc7a4bdf0202f57fde8d5419ab3f1ce409a3a2d631cd689778660
+    devices:
+      - /dev/dri
+    group_add:
+      - "${RENDER_GID}"
+      - "${VIDEO_GID}"
+    environment:
+      LLAMA_CACHE: /models
+    volumes:
+      - llama-models:/models
+    ports:
+      - "8080:8080"
+    # --jinja: tool calling, which PuppyGraph AI needs. First start downloads ~9 GB.
+    command: -hf Qwen/Qwen3-14B-GGUF:Q4_K_M --alias local-llm --jinja -ngl 99 -c 32768 --host 0.0.0.0 --port 8080
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8080/health"]
+      interval: 10s
+      retries: 360
+
+  # Uploads schema.json once PuppyGraph answers; password injected from .env.
+  schema-init:
+    image: curlimages/curl:8.11.1
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
+      PUPPYGRAPH_PASSWORD: ${PUPPYGRAPH_PASSWORD}
+    volumes:
+      - ./puppygraph/schema.json:/schema.json:ro
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        sed -e "s/__POSTGRES_PASSWORD__/$$POSTGRES_PASSWORD/" -e "s/__CLICKHOUSE_PASSWORD__/$$CLICKHOUSE_PASSWORD/" /schema.json > /tmp/schema.json
+        for i in $$(seq 60); do
+          curl -fsS -X POST -H 'content-type: application/json' --data-binary @/tmp/schema.json \
+            --user "puppygraph:$$PUPPYGRAPH_PASSWORD" "http://puppygraph:8081/schema?allowCatalogUpdate=true" && exit 0
+          sleep 5
+        done
+        exit 1
+    depends_on:
+      - puppygraph
+
+volumes:
+  pg-data:
+  ch-data:
+  puppy-data:
+  llama-models:

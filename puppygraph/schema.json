@@ -1,0 +1,933 @@
+{
+  "catalog": [
+    {
+      "name": "ppd",
+      "type": "postgresql",
+      "jdbc": {
+        "username": "ppd",
+        "password": "__POSTGRES_PASSWORD__",
+        "jdbcUri": "jdbc:postgresql://postgres:5432/ppd",
+        "driverClass": "org.postgresql.Driver"
+      }
+    },
+    {
+      "name": "ch",
+      "type": "clickhouse",
+      "jdbc": {
+        "username": "ch",
+        "password": "__CLICKHOUSE_PASSWORD__",
+        "jdbcUri": "jdbc:clickhouse://clickhouse:8123/companies"
+      }
+    }
+  ],
+  "node": [
+    {
+      "label": "Sale",
+      "dataSourceGroup": {
+        "externalDataSource": {
+          "enabled": true,
+          "catalog": "ppd",
+          "schema": "public",
+          "table": "v_sale",
+          "mappedField": [
+            {
+              "sourceFieldName": "transaction_id",
+              "targetFieldName": "transaction_id"
+            },
+            {
+              "sourceFieldName": "price",
+              "targetFieldName": "price"
+            },
+            {
+              "sourceFieldName": "date_of_transfer",
+              "targetFieldName": "date_of_transfer"
+            },
+            {
+              "sourceFieldName": "property_type",
+              "targetFieldName": "property_type"
+            },
+            {
+              "sourceFieldName": "old_new",
+              "targetFieldName": "old_new"
+            },
+            {
+              "sourceFieldName": "duration",
+              "targetFieldName": "duration"
+            },
+            {
+              "sourceFieldName": "ppd_category_type",
+              "targetFieldName": "ppd_category_type"
+            }
+          ]
+        }
+      },
+      "id": [
+        {
+          "name": "transaction_id",
+          "type": "STRING"
+        }
+      ],
+      "attribute": [
+        {
+          "name": "price",
+          "type": "LONG"
+        },
+        {
+          "name": "date_of_transfer",
+          "type": "DATE"
+        },
+        {
+          "name": "property_type",
+          "type": "STRING"
+        },
+        {
+          "name": "old_new",
+          "type": "STRING"
+        },
+        {
+          "name": "duration",
+          "type": "STRING"
+        },
+        {
+          "name": "ppd_category_type",
+          "type": "STRING"
+        }
+      ]
+    },
+    {
+      "label": "Property",
+      "dataSourceGroup": {
+        "externalDataSource": {
+          "enabled": true,
+          "catalog": "ppd",
+          "schema": "public",
+          "table": "v_property",
+          "mappedField": [
+            {
+              "sourceFieldName": "property_id",
+              "targetFieldName": "property_id"
+            },
+            {
+              "sourceFieldName": "postcode",
+              "targetFieldName": "postcode"
+            },
+            {
+              "sourceFieldName": "paon",
+              "targetFieldName": "paon"
+            },
+            {
+              "sourceFieldName": "saon",
+              "targetFieldName": "saon"
+            },
+            {
+              "sourceFieldName": "street",
+              "targetFieldName": "street"
+            }
+          ]
+        }
+      },
+      "id": [
+        {
+          "name": "property_id",
+          "type": "STRING"
+        }
+      ],
+      "attribute": [
+        {
+          "name": "postcode",
+          "type": "STRING"
+        },
+        {
+          "name": "paon",
+          "type": "STRING"
+        },
+        {
+          "name": "saon",
+          "type": "STRING"
+        },
+        {
+          "name": "street",
+          "type": "STRING"
+        }
+      ]
+    },
+    {
+      "label": "Postcode",
+      "dataSourceGroup": {
+        "unionDataSource": {
+          "enabled": true,
+          "input": [
+            {
+              "catalog": "ppd",
+              "schema": "public",
+              "table": "v_postcode",
+              "mappedField": [
+                {
+                  "sourceFieldName": "name",
+                  "targetFieldName": "id"
+                },
+                {
+                  "sourceFieldName": "name",
+                  "targetFieldName": "name"
+                }
+              ]
+            },
+            {
+              "catalog": "ch",
+              "schema": "companies",
+              "table": "company",
+              "mappedField": [
+                {
+                  "sourceFieldName": "RegAddress.PostCode",
+                  "targetFieldName": "id"
+                },
+                {
+                  "sourceFieldName": "RegAddress.PostCode",
+                  "targetFieldName": "name"
+                }
+              ]
+            }
+          ],
+          "dedupKey": [
+            "id"
+          ]
+        }
+      },
+      "id": [
+        {
+          "name": "id",
+          "type": "STRING"
+        }
+      ],
+      "attribute": [
+        {
+          "name": "name",
+          "type": "STRING"
+        }
+      ]
+    },
+    {
+      "label": "Town",
+      "dataSourceGroup": {
+        "externalDataSource": {
+          "enabled": true,
+          "catalog": "ppd",
+          "schema": "public",
+          "table": "v_town",
+          "mappedField": [
+            {
+              "sourceFieldName": "name",
+              "targetFieldName": "id"
+            },
+            {
+              "sourceFieldName": "name",
+              "targetFieldName": "name"
+            }
+          ]
+        }
+      },
+      "id": [
+        {
+          "name": "id",
+          "type": "STRING"
+        }
+      ],
+      "attribute": [
+        {
+          "name": "name",
+          "type": "STRING"
+        }
+      ]
+    },
+    {
+      "label": "District",
+      "dataSourceGroup": {
+        "externalDataSource": {
+          "enabled": true,
+          "catalog": "ppd",
+          "schema": "public",
+          "table": "v_district",
+          "mappedField": [
+            {
+              "sourceFieldName": "name",
+              "targetFieldName": "id"
+            },
+            {
+              "sourceFieldName": "name",
+              "targetFieldName": "name"
+            }
+          ]
+        }
+      },
+      "id": [
+        {
+          "name": "id",
+          "type": "STRING"
+        }
+      ],
+      "attribute": [
+        {
+          "name": "name",
+          "type": "STRING"
+        }
+      ]
+    },
+    {
+      "label": "County",
+      "dataSourceGroup": {
+        "externalDataSource": {
+          "enabled": true,
+          "catalog": "ppd",
+          "schema": "public",
+          "table": "v_county",
+          "mappedField": [
+            {
+              "sourceFieldName": "name",
+              "targetFieldName": "id"
+            },
+            {
+              "sourceFieldName": "name",
+              "targetFieldName": "name"
+            }
+          ]
+        }
+      },
+      "id": [
+        {
+          "name": "id",
+          "type": "STRING"
+        }
+      ],
+      "attribute": [
+        {
+          "name": "name",
+          "type": "STRING"
+        }
+      ]
+    },
+    {
+      "label": "Company",
+      "dataSourceGroup": {
+        "externalDataSource": {
+          "enabled": true,
+          "catalog": "ch",
+          "schema": "companies",
+          "table": "company",
+          "mappedField": [
+            {
+              "sourceFieldName": " CompanyNumber",
+              "targetFieldName": "id"
+            },
+            {
+              "sourceFieldName": " CompanyNumber",
+              "targetFieldName": "company_number"
+            },
+            {
+              "sourceFieldName": "CompanyName",
+              "targetFieldName": "name"
+            },
+            {
+              "sourceFieldName": "CompanyStatus",
+              "targetFieldName": "status"
+            },
+            {
+              "sourceFieldName": "CompanyCategory",
+              "targetFieldName": "category"
+            },
+            {
+              "sourceFieldName": "RegAddress.PostTown",
+              "targetFieldName": "post_town"
+            },
+            {
+              "sourceExpression": "cast(nullif(regexp_replace(IncorporationDate,'^([0-9]{2})/([0-9]{2})/([0-9]{4})$','\\\\3-\\\\2-\\\\1'),'') as date)",
+              "targetFieldName": "incorporation_date"
+            },
+            {
+              "sourceFieldName": "IncorporationDate",
+              "targetFieldName": "incorporation_date_raw"
+            }
+          ]
+        }
+      },
+      "id": [
+        {
+          "name": "id",
+          "type": "STRING"
+        }
+      ],
+      "attribute": [
+        {
+          "name": "company_number",
+          "type": "STRING"
+        },
+        {
+          "name": "name",
+          "type": "STRING"
+        },
+        {
+          "name": "status",
+          "type": "STRING"
+        },
+        {
+          "name": "category",
+          "type": "STRING"
+        },
+        {
+          "name": "post_town",
+          "type": "STRING"
+        },
+        {
+          "name": "incorporation_date",
+          "type": "DATE"
+        },
+        {
+          "name": "incorporation_date_raw",
+          "type": "STRING"
+        }
+      ]
+    },
+    {
+      "label": "Industry",
+      "dataSourceGroup": {
+        "unionDataSource": {
+          "enabled": true,
+          "input": [
+            {
+              "catalog": "ch",
+              "schema": "companies",
+              "table": "company",
+              "mappedField": [
+                {
+                  "sourceFieldName": "SICCode.SicText_1",
+                  "targetFieldName": "id"
+                },
+                {
+                  "sourceFieldName": "SICCode.SicText_1",
+                  "targetFieldName": "name"
+                }
+              ]
+            },
+            {
+              "catalog": "ch",
+              "schema": "companies",
+              "table": "company",
+              "mappedField": [
+                {
+                  "sourceFieldName": "SICCode.SicText_2",
+                  "targetFieldName": "id"
+                },
+                {
+                  "sourceFieldName": "SICCode.SicText_2",
+                  "targetFieldName": "name"
+                }
+              ]
+            },
+            {
+              "catalog": "ch",
+              "schema": "companies",
+              "table": "company",
+              "mappedField": [
+                {
+                  "sourceFieldName": "SICCode.SicText_3",
+                  "targetFieldName": "id"
+                },
+                {
+                  "sourceFieldName": "SICCode.SicText_3",
+                  "targetFieldName": "name"
+                }
+              ]
+            },
+            {
+              "catalog": "ch",
+              "schema": "companies",
+              "table": "company",
+              "mappedField": [
+                {
+                  "sourceFieldName": "SICCode.SicText_4",
+                  "targetFieldName": "id"
+                },
+                {
+                  "sourceFieldName": "SICCode.SicText_4",
+                  "targetFieldName": "name"
+                }
+              ]
+            }
+          ],
+          "dedupKey": [
+            "id"
+          ]
+        }
+      },
+      "id": [
+        {
+          "name": "id",
+          "type": "STRING"
+        }
+      ],
+      "attribute": [
+        {
+          "name": "name",
+          "type": "STRING"
+        }
+      ]
+    }
+  ],
+  "edge": [
+    {
+      "label": "SALE_OF",
+      "fromNodeLabel": "Sale",
+      "toNodeLabel": "Property",
+      "dataSourceGroup": {
+        "externalDataSource": {
+          "enabled": true,
+          "catalog": "ppd",
+          "schema": "public",
+          "table": "e_sale_of",
+          "mappedField": [
+            {
+              "sourceFieldName": "transaction_id",
+              "targetFieldName": "transaction_id"
+            },
+            {
+              "sourceFieldName": "property_id",
+              "targetFieldName": "property_id"
+            }
+          ]
+        }
+      },
+      "fromKey": [
+        {
+          "name": "transaction_id",
+          "type": "STRING"
+        }
+      ],
+      "toKey": [
+        {
+          "name": "property_id",
+          "type": "STRING"
+        }
+      ],
+      "attribute": []
+    },
+    {
+      "label": "IN_POSTCODE",
+      "fromNodeLabel": "Property",
+      "toNodeLabel": "Postcode",
+      "dataSourceGroup": {
+        "externalDataSource": {
+          "enabled": true,
+          "catalog": "ppd",
+          "schema": "public",
+          "table": "e_in_postcode",
+          "mappedField": [
+            {
+              "sourceFieldName": "property_id",
+              "targetFieldName": "property_id"
+            },
+            {
+              "sourceFieldName": "postcode",
+              "targetFieldName": "postcode"
+            }
+          ]
+        }
+      },
+      "fromKey": [
+        {
+          "name": "property_id",
+          "type": "STRING"
+        }
+      ],
+      "toKey": [
+        {
+          "name": "postcode",
+          "type": "STRING"
+        }
+      ],
+      "attribute": []
+    },
+    {
+      "label": "IN_TOWN",
+      "fromNodeLabel": "Postcode",
+      "toNodeLabel": "Town",
+      "dataSourceGroup": {
+        "externalDataSource": {
+          "enabled": true,
+          "catalog": "ppd",
+          "schema": "public",
+          "table": "e_in_town",
+          "mappedField": [
+            {
+              "sourceFieldName": "postcode",
+              "targetFieldName": "postcode"
+            },
+            {
+              "sourceFieldName": "town",
+              "targetFieldName": "town"
+            }
+          ]
+        }
+      },
+      "fromKey": [
+        {
+          "name": "postcode",
+          "type": "STRING"
+        }
+      ],
+      "toKey": [
+        {
+          "name": "town",
+          "type": "STRING"
+        }
+      ],
+      "attribute": []
+    },
+    {
+      "label": "IN_DISTRICT",
+      "fromNodeLabel": "Postcode",
+      "toNodeLabel": "District",
+      "dataSourceGroup": {
+        "externalDataSource": {
+          "enabled": true,
+          "catalog": "ppd",
+          "schema": "public",
+          "table": "e_in_district",
+          "mappedField": [
+            {
+              "sourceFieldName": "postcode",
+              "targetFieldName": "postcode"
+            },
+            {
+              "sourceFieldName": "district",
+              "targetFieldName": "district"
+            }
+          ]
+        }
+      },
+      "fromKey": [
+        {
+          "name": "postcode",
+          "type": "STRING"
+        }
+      ],
+      "toKey": [
+        {
+          "name": "district",
+          "type": "STRING"
+        }
+      ],
+      "attribute": []
+    },
+    {
+      "label": "IN_COUNTY",
+      "fromNodeLabel": "District",
+      "toNodeLabel": "County",
+      "dataSourceGroup": {
+        "externalDataSource": {
+          "enabled": true,
+          "catalog": "ppd",
+          "schema": "public",
+          "table": "e_in_county",
+          "mappedField": [
+            {
+              "sourceFieldName": "district",
+              "targetFieldName": "district"
+            },
+            {
+              "sourceFieldName": "county",
+              "targetFieldName": "county"
+            }
+          ]
+        }
+      },
+      "fromKey": [
+        {
+          "name": "district",
+          "type": "STRING"
+        }
+      ],
+      "toKey": [
+        {
+          "name": "county",
+          "type": "STRING"
+        }
+      ],
+      "attribute": []
+    },
+    {
+      "label": "REGISTERED_IN_RAW",
+      "fromNodeLabel": "Company",
+      "toNodeLabel": "Postcode",
+      "dataSourceGroup": {
+        "externalDataSource": {
+          "enabled": true,
+          "catalog": "ch",
+          "schema": "companies",
+          "table": "company",
+          "mappedField": [
+            {
+              "sourceFieldName": " CompanyNumber",
+              "targetFieldName": "edge_id"
+            },
+            {
+              "sourceFieldName": " CompanyNumber",
+              "targetFieldName": "company"
+            },
+            {
+              "sourceFieldName": "RegAddress.PostCode",
+              "targetFieldName": "postcode"
+            }
+          ]
+        }
+      },
+      "fromKey": [
+        {
+          "name": "company",
+          "type": "STRING"
+        }
+      ],
+      "toKey": [
+        {
+          "name": "postcode",
+          "type": "STRING"
+        }
+      ],
+      "attribute": [],
+      "id": [
+        {
+          "name": "edge_id",
+          "type": "STRING"
+        }
+      ]
+    },
+    {
+      "label": "REGISTERED_IN",
+      "fromNodeLabel": "Company",
+      "toNodeLabel": "Postcode",
+      "dataSourceGroup": {
+        "externalDataSource": {
+          "enabled": true,
+          "catalog": "ch",
+          "schema": "companies",
+          "table": "company",
+          "mappedField": [
+            {
+              "sourceFieldName": " CompanyNumber",
+              "targetFieldName": "edge_id"
+            },
+            {
+              "sourceFieldName": " CompanyNumber",
+              "targetFieldName": "company"
+            },
+            {
+              "sourceExpression": "regexp_replace(upper(regexp_replace(`RegAddress.PostCode`,' +','')),'^(.+)([0-9][A-Z][A-Z])$','\\\\1 \\\\2')",
+              "targetFieldName": "postcode"
+            }
+          ]
+        }
+      },
+      "fromKey": [
+        {
+          "name": "company",
+          "type": "STRING"
+        }
+      ],
+      "toKey": [
+        {
+          "name": "postcode",
+          "type": "STRING"
+        }
+      ],
+      "attribute": [],
+      "id": [
+        {
+          "name": "edge_id",
+          "type": "STRING"
+        }
+      ]
+    },
+    {
+      "label": "IN_INDUSTRY_1",
+      "fromNodeLabel": "Company",
+      "toNodeLabel": "Industry",
+      "id": [
+        {
+          "name": "edge_id",
+          "type": "STRING"
+        }
+      ],
+      "dataSourceGroup": {
+        "externalDataSource": {
+          "enabled": true,
+          "catalog": "ch",
+          "schema": "companies",
+          "table": "company",
+          "mappedField": [
+            {
+              "sourceFieldName": " CompanyNumber",
+              "targetFieldName": "edge_id"
+            },
+            {
+              "sourceFieldName": " CompanyNumber",
+              "targetFieldName": "company"
+            },
+            {
+              "sourceFieldName": "SICCode.SicText_1",
+              "targetFieldName": "industry"
+            }
+          ]
+        }
+      },
+      "fromKey": [
+        {
+          "name": "company",
+          "type": "STRING"
+        }
+      ],
+      "toKey": [
+        {
+          "name": "industry",
+          "type": "STRING"
+        }
+      ],
+      "attribute": []
+    },
+    {
+      "label": "IN_INDUSTRY_2",
+      "fromNodeLabel": "Company",
+      "toNodeLabel": "Industry",
+      "id": [
+        {
+          "name": "edge_id",
+          "type": "STRING"
+        }
+      ],
+      "dataSourceGroup": {
+        "externalDataSource": {
+          "enabled": true,
+          "catalog": "ch",
+          "schema": "companies",
+          "table": "company",
+          "mappedField": [
+            {
+              "sourceFieldName": " CompanyNumber",
+              "targetFieldName": "edge_id"
+            },
+            {
+              "sourceFieldName": " CompanyNumber",
+              "targetFieldName": "company"
+            },
+            {
+              "sourceFieldName": "SICCode.SicText_2",
+              "targetFieldName": "industry"
+            }
+          ]
+        }
+      },
+      "fromKey": [
+        {
+          "name": "company",
+          "type": "STRING"
+        }
+      ],
+      "toKey": [
+        {
+          "name": "industry",
+          "type": "STRING"
+        }
+      ],
+      "attribute": []
+    },
+    {
+      "label": "IN_INDUSTRY_3",
+      "fromNodeLabel": "Company",
+      "toNodeLabel": "Industry",
+      "id": [
+        {
+          "name": "edge_id",
+          "type": "STRING"
+        }
+      ],
+      "dataSourceGroup": {
+        "externalDataSource": {
+          "enabled": true,
+          "catalog": "ch",
+          "schema": "companies",
+          "table": "company",
+          "mappedField": [
+            {
+              "sourceFieldName": " CompanyNumber",
+              "targetFieldName": "edge_id"
+            },
+            {
+              "sourceFieldName": " CompanyNumber",
+              "targetFieldName": "company"
+            },
+            {
+              "sourceFieldName": "SICCode.SicText_3",
+              "targetFieldName": "industry"
+            }
+          ]
+        }
+      },
+      "fromKey": [
+        {
+          "name": "company",
+          "type": "STRING"
+        }
+      ],
+      "toKey": [
+        {
+          "name": "industry",
+          "type": "STRING"
+        }
+      ],
+      "attribute": []
+    },
+    {
+      "label": "IN_INDUSTRY_4",
+      "fromNodeLabel": "Company",
+      "toNodeLabel": "Industry",
+      "id": [
+        {
+          "name": "edge_id",
+          "type": "STRING"
+        }
+      ],
+      "dataSourceGroup": {
+        "externalDataSource": {
+          "enabled": true,
+          "catalog": "ch",
+          "schema": "companies",
+          "table": "company",
+          "mappedField": [
+            {
+              "sourceFieldName": " CompanyNumber",
+              "targetFieldName": "edge_id"
+            },
+            {
+              "sourceFieldName": " CompanyNumber",
+              "targetFieldName": "company"
+            },
+            {
+              "sourceFieldName": "SICCode.SicText_4",
+              "targetFieldName": "industry"
+            }
+          ]
+        }
+      },
+      "fromKey": [
+        {
+          "name": "company",
+          "type": "STRING"
+        }
+      ],
+      "toKey": [
+        {
+          "name": "industry",
+          "type": "STRING"
+        }
+      ],
+      "attribute": []
+    }
+  ]
+}
