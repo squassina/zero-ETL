@@ -33,7 +33,7 @@ services:
       POSTGRES_USER: ppd
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - pg-data:/var/lib/postgresql/data
       - ./data:/data:ro
@@ -58,7 +58,7 @@ services:
       CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 1
       CLICKHOUSE_DO_NOT_CHOWN: 1 # entrypoint would chown the read-only data mount and fail
     ports:
-      - "8123:8123"
+      - "127.0.0.1:8123:8123"
     ulimits:
       nofile: 262144
     volumes:
@@ -88,9 +88,9 @@ services:
       AI_MAX_TOKENS: 8192
       CLUSTER_SECURITYKEY: ${PUPPYGRAPH_SECURITY_KEY}
     ports:
-      - "8081:8081" # web UI + REST
-      - "8182:8182" # Gremlin
-      - "7687:7687" # Bolt / openCypher
+      - "127.0.0.1:8081:8081" # web UI + REST
+      - "127.0.0.1:8182:8182" # Gremlin
+      - "127.0.0.1:7687:7687" # Bolt / openCypher
     volumes:
       - puppy-data:/data/puppygraph
     depends_on:
@@ -114,7 +114,7 @@ services:
     volumes:
       - llama-models:/models
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     # --jinja: tool calling, which PuppyGraph AI needs. First start downloads ~9 GB.
     command: -hf Qwen/Qwen3-14B-GGUF:Q4_K_M --alias local-llm --jinja -ngl 99 -c 32768 --host 0.0.0.0 --port 8080
     healthcheck:

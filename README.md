@@ -38,6 +38,8 @@ docker compose logs schema-init   # empty output + exit 0 = schema uploaded
 - ClickHouse: http://localhost:8123, db `companies`, user `ch`
 - llama.cpp (PuppyGraph AI backend): http://localhost:8080
 
+All ports listen on this computer only (`127.0.0.1`). To reach them from another machine, use an SSH tunnel, or change the addresses in `docker-compose.yml` and set strong passwords in `.env` first.
+
 Dashboard queries: [dashboards.md](dashboards.md).
 
 ## PuppyGraph AI with a local LLM
