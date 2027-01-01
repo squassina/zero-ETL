@@ -43,7 +43,6 @@ All ports listen on this computer only (`127.0.0.1`). To reach them from another
 Dashboard queries: [dashboards.md](dashboards.md).
 
 ## PuppyGraph AI with a local LLM
-
 PuppyGraph AI talks to the `llama` service (llama.cpp server, OpenAI-compatible) instead of a cloud API, so no real API key is needed. Configured on the `puppygraph` service in `docker-compose.yml`:
 
 | Variable | Value |
@@ -67,7 +66,15 @@ Check the model is up: `curl -s localhost:8080/health`. Then open http://localho
 
 Less VRAM: change the `-hf` model in `docker-compose.yml` (e.g. `Qwen/Qwen3-8B-GGUF:Q4_K_M`) and keep `--alias local-llm`. Force CPU mode on a GPU host: add `COMPOSE_FILE=docker-compose.yml:docker-compose.cpu.yml` to `.env` and run `docker compose up -d` (re-running `quick-start.sh` re-detects and removes it).
 
-If the first start is interrupted mid-load, reset with `docker compose down -v` (deletes the database and PuppyGraph volumes) and start again.
+**Destructive reset warning:** `docker compose down -v` removes the project's named Docker volumes and permanently deletes their contents:
+- `pg-data`: PostgreSQL database.
+- `ch-data`: ClickHouse database.
+- `puppy-data`: PuppyGraph persisted data.
+- `llama-models`: downloaded local LLM model cache.
+
+This operation cannot be undone. Back up any data you need before running it. The host bind-mounted `./data` directory is not removed by this command. If you only want to stop and remove containers while preserving named volumes, use `docker compose down` (without `-v`).
+
+Only run the reset when you intentionally want to erase the persisted databases, PuppyGraph data, and model cache. The next startup must reload the databases and may need to download the model again.
 
 ## Monthly update
 
@@ -127,3 +134,7 @@ docker run --rm --network zero-etl_default neo4j:5 cypher-shell -a bolt://puppyg
 ```
 
 Data: HM Land Registry and Companies House, Open Government Licence v3.0. Contains address data.
+
+## License
+
+The source code in this repository is licensed under the MIT License; see [LICENSE](LICENSE). Datasets, source data, third-party software, dependencies, and other externally supplied materials are not relicensed by this repository's MIT License and remain subject to their respective licenses and terms.
